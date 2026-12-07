@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Relatório – Unidade de Cálculo MSS</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #111; }
+  h1 { font-size: 17pt; margin: 0 0 4px; }
+  h2 { font-size: 13pt; border-bottom: 1px solid #999; padding-bottom: 2px; margin-top: 22px; }
+  h3 { font-size: 11pt; margin-bottom: 4px; }
+  table { border-collapse: collapse; margin: 8px 0; font-size: 9.5pt; }
+  th, td { border: 1px solid #999; padding: 3px 6px; text-align: left; }
+  th { background: #eee; }
+  td.c, th.c { text-align: center; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; }
+  .capa { text-align: center; margin-bottom: 18px; }
+  .capa p { margin: 2px; }
+  figure { margin: 10px 0; page-break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid #ccc; }
+  figcaption { font-size: 9.5pt; color: #333; margin-top: 4px; }
+  .mermaid { text-align: center; page-break-inside: avoid; }
+  .mermaid svg { max-height: 190mm; }
+  .quebra { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<div class="capa">
+  <p>UNIVERSIDADE DE SANTA CRUZ DO SUL – UNISC</p>
+  <p>Projeto de Sistemas Digitais – Trabalho Prático VHDL</p>
+  <h1>Unidade de Cálculo MSS</h1>
+  <p>Calculadora com Memória, Unidade de Controle e Multiplicador por Somas Sucessivas</p>
+  <p><b>Autores:</b> <span id="autores">AUTORES</span></p>
+  <p>08 de dezembro de 2026</p>
+</div>
+
+<h2>1. Arquitetura</h2>
+<p>O sistema separa a parte operativa (memória, registradores, contador de endereços e BO do MSS) da parte de controle (UC principal e BC do MSS). Cada bloco é uma entidade VHDL própria; a entidade de topo <code>calculadora</code> é puramente estrutural. O projeto é totalmente síncrono, com um único clock (borda de subida) e reset assíncrono ativo em '1'.</p>
+
+<table>
+  <tr><th>Arquivo</th><th>Tipo</th><th>Função</th></tr>
+  <tr><td><code>memoria.vhd</code></td><td>Operativa</td><td>RAM síncrona 16 × 8 com genéricos <code>LARG_DADO</code> e <code>LARG_END</code>. Escrita com <code>we</code>; leitura registrada (dado disponível 1 ciclo depois).</td></tr>
+  <tr><td><code>reg_dado.vhd</code></td><td>Operativa</td><td>Registrador de 8 bits com carga <code>ld</code>. Instanciado duas vezes: RB (byte lido) e registrador de saída do resultado.</td></tr>
+  <tr><td><code>contador_end.vhd</code></td><td>Operativa</td><td>Contador de endereços 0–15 com zeramento (<code>clr</code>) e incremento (<code>inc</code>).</td></tr>
+  <tr><td><code>mss_bo.vhd</code></td><td>Operativa</td><td>AR, BR, ACC, multiplexador MB, somador ACC + AR, subtrator BR − 1, comparadores CAR (AR = 0) e CBR (BR = 0).</td></tr>
+  <tr><td><code>mss_bc.vhd</code></td><td>Controle</td><td>Máquina de estados do MSS: Idle, S1, done.</td></tr>
+  <tr><td><code>mss.vhd</code></td><td>Integração</td><td>Liga BO e BC; interface <code>clk, rst, start, a, b, r, p</code>.</td></tr>
+  <tr><td><code>uc_calc.vhd</code></td><td>Controle</td><td>Máquina de estados principal: programação, leitura, carga de RB, disparo e espera do MSS, saída e avanço de endereço.</td></tr>
+  <tr><td><code>calculadora.vhd</code></td><td>Topo</td><td>Instancia e interliga todos os blocos.</td></tr>
+  <tr><td><code>calculadora_tb.vhd</code></td><td>Testbench</td><td>Programa as 16 posições e confere automaticamente os 16 resultados.</td></tr>
+</table>
+
+<h3>1.1 Diagrama de blocos</h3>
+<pre class="mermaid">
+flowchart TB
+  DIN([data_in]) --> MEM
+  CTRL([start, data_valid]) --> UC
+  UC[uc_calc<br/>FSM principal] -- we --> MEM[memoria<br/>RAM 16 x 8]
+  UC -- clr_end, inc_end --> CONT[contador_end]
+  CONT -- endereco --> MEM
+  CONT -- endereco --> UC
+  CONT -- endereco --> AOUT([addr_out])
+  MEM -- dout --> RB[REG_RB<br/>reg_dado]
+  UC -- ld_rb --> RB
+  RB -- "a = 0000 & RB(7:4)<br/>b = 0000 & RB(3:0)" --> MSS[mss<br/>mss_bo + mss_bc]
+  UC -- start_mss --> MSS
+  MSS -- p --> UC
+  MSS -- r --> RES[REG_RES<br/>reg_dado]
+  UC -- ld_res --> RES
+  RES --> ROUT([result])
+  UC --> SOUT([result_valid, prog_mode, done])
+</pre>
+
+<h2>2. Unidade de controle (<code>uc_calc</code>)</h2>
+<p>A FSM é descrita com três processos: registrador de estado (reset assíncrono), lógica de próximo estado e lógica de saída. Todas as saídas recebem valor padrão '0' no início do processo de saída, então nenhum latch é inferido. Isso foi conferido por síntese (<code>ghdl --synth</code>), que não indicou nenhum latch.</p>
+
+<h3>2.1 Diagrama de estados</h3>
+<pre class="mermaid">
+stateDiagram-v2
+  [*] --> S_IDLE
+  S_IDLE --> S_PROG : start = 1
+  S_PROG --> S_PROG : senão
+  S_PROG --> S_RD_ADDR : data_valid = 1 e endereço = 15
+  S_RD_ADDR --> S_RD_WAIT
+  S_RD_WAIT --> S_LD_RB
+  S_LD_RB --> S_START_MSS
+  S_START_MSS --> S_WAIT_MSS
+  S_WAIT_MSS --> S_WAIT_MSS : p = 0
+  S_WAIT_MSS --> S_OUT : p = 1
+  S_OUT --> S_NEXT
+  S_NEXT --> S_RD_WAIT : endereço ≠ 15
+  S_NEXT --> S_FIM : endereço = 15
+  S_FIM --> S_FIM : start = 0
+  S_FIM --> S_IDLE : start = 1
+</pre>
+
+<h3>2.2 Tabela de saídas por estado</h3>
+<table>
+  <tr><th>Estado</th><th class="c">we</th><th class="c">clr_end</th><th class="c">inc_end</th><th class="c">ld_rb</th><th class="c">start_mss</th><th class="c">ld_res</th><th class="c">result_valid</th><th class="c">prog_mode</th><th class="c">done</th></tr>
+  <tr><td>S_IDLE</td><td class="c">0</td><td class="c">1</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td></tr>
+  <tr><td>S_PROG</td><td class="c">data_valid</td><td class="c">0</td><td class="c">data_valid</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">1</td><td class="c">0</td></tr>
+  <tr><td>S_RD_ADDR</td><td class="c">0</td><td class="c">1</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td></tr>
+  <tr><td>S_RD_WAIT</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td></tr>
+  <tr><td>S_LD_RB</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">1</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td></tr>
+  <tr><td>S_START_MSS</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">1</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td></tr>
+  <tr><td>S_WAIT_MSS</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">p</td><td class="c">0</td><td class="c">0</td><td class="c">0</td></tr>
+  <tr><td>S_OUT</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">1</td><td class="c">0</td><td class="c">0</td></tr>
+  <tr><td>S_NEXT</td><td class="c">0</td><td class="c">0</td><td class="c">endereço ≠ 15</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td></tr>
+  <tr><td>S_FIM</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">1</td></tr>
+</table>
+
+<h3>2.3 Máquina de estados do MSS (<code>mss_bc</code>)</h3>
+<p>O algoritmo do Anexo A foi mantido: em Idle, com <code>start = 1</code>, carrega AR ← A, BR ← B e zera ACC; em S1, enquanto AR ≠ 0 e BR ≠ 0, faz ACC ← ACC + AR e BR ← BR − 1; quando AR = 0 ou BR = 0 vai para done, onde P = 1 e R = ACC.</p>
+<table>
+  <tr><th>Estado</th><th>Condição (próximo estado)</th><th class="c">LAR</th><th class="c">MB</th><th class="c">LBR</th><th class="c">Resetacc</th><th class="c">LACC</th><th class="c">P</th></tr>
+  <tr><td>Idle</td><td>start = 1 (→ S1)</td><td class="c">1</td><td class="c">0</td><td class="c">1</td><td class="c">1</td><td class="c">0</td><td class="c">0</td></tr>
+  <tr><td>Idle</td><td>start = 0 (→ Idle)</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td></tr>
+  <tr><td>S1</td><td>CAR = 0 e CBR = 0 (→ S1)</td><td class="c">0</td><td class="c">1</td><td class="c">1</td><td class="c">0</td><td class="c">1</td><td class="c">0</td></tr>
+  <tr><td>S1</td><td>CAR = 1 ou CBR = 1 (→ done)</td><td class="c">0</td><td class="c">1</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td></tr>
+  <tr><td>done</td><td>incondicional (→ Idle)</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">1</td></tr>
+</table>
+
+<h2>3. Decisões de projeto e justificativas</h2>
+<ol>
+  <li><b>P do MSS como saída Moore do estado done.</b> LAR, LBR, MB, LACC e Resetacc seguem a tabela de transições do Anexo A (Mealy). P foi implementado como saída do estado done (como no ASM: "P ← 1, estado done"), e não na transição S1 → done. Assim P não depende combinacionalmente de CAR/CBR e fica em '1' por exatamente 1 ciclo. O comportamento funcional é o mesmo: quando P = 1, ACC já contém o resultado final.</li>
+  <li><b>Captura do resultado em S_WAIT_MSS.</b> A tabela sugerida captura <code>r</code> em S_OUT, no mesmo estado em que <code>result_valid</code> sobe. Como o registrador de saída só atualiza na borda do clock, isso faria <code>result_valid</code> aparecer junto com o resultado <i>anterior</i>. Por isso <code>ld_res = p</code> em S_WAIT_MSS: na borda que leva a S_OUT o registrador carrega <code>r</code>, e durante S_OUT os sinais <code>result</code>, <code>result_valid</code> e <code>addr_out</code> estão alinhados.</li>
+  <li><b>Registrador de saída reaproveita <code>reg_dado</code>.</b> O mesmo registrador de 8 bits com carga serve para RB e para o resultado.</li>
+  <li><b>Desmembramento no topo.</b> Os nibbles são extraídos por atribuição de faixas de bits com extensão de zeros (<code>"0000" &amp; rb(7 downto 4)</code>), sem lógica adicional (Seção 3.2).</li>
+  <li><b>Fim da programação.</b> O contador de 4 bits volta de 15 para 0, então a 16ª gravação é detectada em S_PROG por <code>data_valid = 1</code> com endereço = 15.</li>
+  <li><b>Latência da memória.</b> No caminho S_RD_ADDR/S_NEXT → S_RD_WAIT → S_LD_RB, o endereço fica estável em S_RD_WAIT, a memória registra o dado nessa borda e RB o captura em S_LD_RB.</li>
+  <li><b>Reset da memória.</b> O reset zera apenas <code>dout</code>; o conteúdo da RAM é mantido, como numa memória real.</li>
+  <li><b>Biblioteca.</b> Foi usada <code>IEEE.STD_LOGIC_unsigned</code>, a mesma dos exemplos da disciplina. No GHDL ela exige as opções <code>-fsynopsys -fexplicit</code>.</li>
+</ol>
+
+<h2 class="quebra">4. Testes realizados</h2>
+<p>O testbench <code>tb_calculadora</code> (clock de 50 ns) se verifica sozinho com <code>assert</code>. A simulação é executada com <code>--assert-level=error</code>, então qualquer divergência encerra a simulação com erro. O testbench:</p>
+<ul>
+  <li>aplica reset e confere <code>prog_mode = 0</code> e <code>done = 0</code>;</li>
+  <li>gera um pulso de <code>start</code> e confere <code>prog_mode = 1</code>;</li>
+  <li>grava as 16 posições intercalando ciclos com <code>data_valid = 0</code> e <code>data_in = 0xEE</code> (lixo), para provar que esses ciclos não gravam nada;</li>
+  <li>confere que <code>prog_mode</code> volta a 0 após a 16ª gravação e que a execução começa sem intervenção externa;</li>
+  <li>a cada pulso de <code>result_valid</code>, confere se <code>addr_out</code> segue a ordem 0 a 15 e se <code>result</code> é igual a (nibble alto × nibble baixo);</li>
+  <li>ao final, confere que <code>done = 1</code> e que vieram exatamente 16 resultados (o que também prova que <code>result_valid</code> dura 1 ciclo).</li>
+</ul>
+
+<p>Dados usados (os 6 primeiros são os exemplos da Seção 4.3 do enunciado) e resultados obtidos:</p>
+<table>
+  <tr><th class="c">End.</th><th class="c">Byte</th><th class="c">A × B</th><th class="c">Resultado</th><th class="c">Ciclos desde o resultado anterior</th></tr>
+  <tr><td class="c">0</td><td class="c">0x34</td><td class="c">3 × 4</td><td class="c">12 (0x0C)</td><td class="c">–</td></tr>
+  <tr><td class="c">1</td><td class="c">0xA5</td><td class="c">10 × 5</td><td class="c">50 (0x32)</td><td class="c">12</td></tr>
+  <tr><td class="c">2</td><td class="c">0x07</td><td class="c">0 × 7</td><td class="c">0 (0x00)</td><td class="c">7</td></tr>
+  <tr><td class="c">3</td><td class="c">0x20</td><td class="c">2 × 0</td><td class="c">0 (0x00)</td><td class="c">7</td></tr>
+  <tr><td class="c">4</td><td class="c">0x11</td><td class="c">1 × 1</td><td class="c">1 (0x01)</td><td class="c">8</td></tr>
+  <tr><td class="c">5</td><td class="c">0xFF</td><td class="c">15 × 15</td><td class="c">225 (0xE1)</td><td class="c">22</td></tr>
+  <tr><td class="c">6</td><td class="c">0x00</td><td class="c">0 × 0</td><td class="c">0 (0x00)</td><td class="c">7</td></tr>
+  <tr><td class="c">7</td><td class="c">0xF0</td><td class="c">15 × 0</td><td class="c">0 (0x00)</td><td class="c">7</td></tr>
+  <tr><td class="c">8</td><td class="c">0x0F</td><td class="c">0 × 15</td><td class="c">0 (0x00)</td><td class="c">7</td></tr>
+  <tr><td class="c">9</td><td class="c">0x1F</td><td class="c">1 × 15</td><td class="c">15 (0x0F)</td><td class="c">22</td></tr>
+  <tr><td class="c">10</td><td class="c">0xF1</td><td class="c">15 × 1</td><td class="c">15 (0x0F)</td><td class="c">8</td></tr>
+  <tr><td class="c">11</td><td class="c">0x23</td><td class="c">2 × 3</td><td class="c">6 (0x06)</td><td class="c">10</td></tr>
+  <tr><td class="c">12</td><td class="c">0x96</td><td class="c">9 × 6</td><td class="c">54 (0x36)</td><td class="c">13</td></tr>
+  <tr><td class="c">13</td><td class="c">0x5C</td><td class="c">5 × 12</td><td class="c">60 (0x3C)</td><td class="c">19</td></tr>
+  <tr><td class="c">14</td><td class="c">0xE2</td><td class="c">14 × 2</td><td class="c">28 (0x1C)</td><td class="c">9</td></tr>
+  <tr><td class="c">15</td><td class="c">0x88</td><td class="c">8 × 8</td><td class="c">64 (0x40)</td><td class="c">15</td></tr>
+</table>
+<p><b>Resultado:</b> os 16 produtos estão corretos, sem nenhuma falha de assert; <code>done</code> sobe e a simulação termina em 10950 ns.</p>
+<p><b>Tempo variável:</b> entre dois resultados a UC gasta <b>7 + B ciclos</b> quando A ≠ 0 e B ≠ 0, e <b>7 ciclos</b> quando A = 0 ou B = 0. A UC nunca assume tempo fixo: só avança quando <code>p = 1</code>. Os bytes 0x1F (1 × 15) e 0xF1 (15 × 1) mostram que o número de iterações depende de B, não do produto.</p>
+
+<h2>5. Formas de onda comentadas</h2>
+<p>Figuras geradas a partir da simulação (<code>onda.ghw</code>) pelo script <code>doc/gerar_ondas.py</code>. Barramentos em hexadecimal; "UC" e "BC MSS" são os estados das duas máquinas de estados. Os mesmos sinais podem ser vistos no GTKWave com <code>.\simular.ps1</code>.</p>
+
+<figure>
+  <img src="onda_programacao.svg" alt="Forma de onda da fase de programação">
+  <figcaption><b>Figura 1 – Fase de programação.</b> O reset vai até 60 ns. O pulso de <code>start</code> leva a UC de S_IDLE para S_PROG e <code>prog_mode</code> sobe. A cada ciclo com <code>data_valid = 1</code>, <code>we</code> acompanha <code>data_valid</code>, o byte de <code>data_in</code> é gravado e <code>endereco</code> incrementa. Nos ciclos intercalados com <code>data_in = EE</code> e <code>data_valid = 0</code>, nada é gravado e o endereço não muda. Após a 16ª gravação (0x88 no endereço 0F), o endereço volta a 00, <code>prog_mode</code> cai e a UC inicia a fase de execução sozinha (S_RD_ADDR, S_RD_WAIT, …).</figcaption>
+</figure>
+
+<figure>
+  <img src="onda_longa.svg" alt="Forma de onda da multiplicação longa">
+  <figcaption><b>Figura 2 – Multiplicação longa (0xFF, pior caso).</b> RB recebe FF e <code>start_mss</code> dispara o MSS, que carrega AR = 0F e BR = 0F e zera ACC. Em S1, a cada ciclo, ACC soma AR (0F, 1E, 2D, …, E1) e BR decrementa (0F → 00): são 15 iterações. Quando BR chega a 0, <code>cbr</code> sobe, o MSS vai para DONE e <code>p</code> fica em 1 por um ciclo. Enquanto isso, a UC permanece em S_WAIT_MSS (16 ciclos em S1 + 1 em DONE) e só avança com <code>p = 1</code>. Em seguida, <code>result = E1</code> (225) aparece junto com o pulso de <code>result_valid</code>, com <code>addr_out = 05</code>.</figcaption>
+</figure>
+
+<figure>
+  <img src="onda_zero.svg" alt="Forma de onda da multiplicação com operando zero">
+  <figcaption><b>Figura 3 – Multiplicação com operando zero (0x07).</b> A sequência completa da UC aparece: S_RD_WAIT (latência da memória), S_LD_RB (RB = 07), S_START_MSS, S_WAIT_MSS, S_OUT e S_NEXT. Como AR = 00, <code>car</code> sobe no primeiro ciclo de S1 e o MSS vai direto para DONE, sem nenhuma soma (ACC = 00). A UC recebe <code>p = 1</code> e segue sem travar; <code>result = 00</code> com <code>result_valid</code> e <code>addr_out = 02</code>.</figcaption>
+</figure>
+
+<h2>6. Conclusões</h2>
+<p>O projeto separa parte operativa e parte de controle e reaproveita o MSS do Anexo A sem alterar seu algoritmo. O handshake <code>start_mss</code>/<code>p</code> permite que a UC espere um número variável de ciclos (de 7 a 22 por byte) sem nenhuma temporização fixa, e o estado S_RD_WAIT absorve a latência da memória síncrona. A simulação confirmou os 16 produtos, inclusive os casos com operando zero e o pior caso (15 × 15), e a síntese não indicou latches inferidos. O ponto de maior atenção foi o alinhamento temporal entre registradores e sinais de controle: a captura do resultado precisou ser antecipada para S_WAIT_MSS, para que <code>result</code> e <code>result_valid</code> ficassem válidos no mesmo ciclo.</p>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+</script>
+</body>
+</html>

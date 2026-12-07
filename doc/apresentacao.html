@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Apresentação – Unidade de Cálculo MSS</title>
+<style>
+  @page { size: 297mm 167mm; margin: 0; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #111; }
+  section { width: 297mm; height: 166mm; box-sizing: border-box; padding: 12mm 16mm; page-break-after: always;
+            display: flex; flex-direction: column; overflow: hidden; }
+  h1 { font-size: 30pt; margin: 0 0 6mm; }
+  h2 { font-size: 20pt; margin: 0 0 5mm; color: #1565c0; }
+  p, li { font-size: 14pt; line-height: 1.4; }
+  li { margin-bottom: 2mm; }
+  code { font-family: Consolas, monospace; }
+  table { border-collapse: collapse; font-size: 14pt; }
+  th, td { border: 1px solid #999; padding: 2px 8px; text-align: center; }
+  th { background: #eee; }
+  section:last-of-type { page-break-after: auto; }
+  body > :not(section) { display: none !important; }   /* elementos auxiliares do Mermaid criavam página em branco */
+  .capa { justify-content: center; text-align: center; }
+  .capa p { margin: 1mm; }
+  .fig { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; }
+  .fig img { max-width: 100%; max-height: 100%; }
+  .mermaid { flex: 1; min-height: 0; display: flex; justify-content: center; }
+  .mermaid svg { width: 100% !important; max-width: none !important; height: auto; max-height: 125mm; }
+  svg.fsm { width: 100%; max-height: 118mm; }
+  .duas { display: flex; gap: 10mm; }
+  .duas > div { flex: 1; }
+  .nota { font-size: 12pt; color: #444; margin-top: 2mm; }
+</style>
+</head>
+<body>
+
+<section class="capa">
+  <p>UNISC – Projeto de Sistemas Digitais</p>
+  <h1>Unidade de Cálculo MSS</h1>
+  <p>Calculadora com Memória, Unidade de Controle e Multiplicador por Somas Sucessivas</p>
+  <p style="margin-top:8mm"><b><span id="autores">AUTORES</span></b></p>
+  <p>08/12/2026</p>
+</section>
+
+<section>
+  <h2>O problema</h2>
+  <ul>
+    <li><b>Programação:</b> 16 bytes são gravados numa RAM síncrona, um por ciclo com <code>data_valid = 1</code>.</li>
+    <li><b>Execução automática:</b> para cada posição, o byte é lido e separado em dois nibbles, e o MSS calcula <b>nibble alto × nibble baixo</b>.</li>
+    <li>O MSS multiplica por <b>somas sucessivas</b>, então o tempo depende dos dados: a UC precisa esperar o sinal <code>p</code>, sem tempo fixo.</li>
+    <li>Saídas: <code>result</code>, <code>result_valid</code> (pulso), <code>addr_out</code>, <code>prog_mode</code>, <code>done</code>.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Arquitetura (8 entidades, topo estrutural)</h2>
+  <pre class="mermaid">
+flowchart LR
+  DIN([data_in]) --> MEM[memoria<br/>RAM 16 x 8]
+  UC[uc_calc<br/>FSM principal] -- we --> MEM
+  UC -- clr_end, inc_end --> CONT[contador_end]
+  CONT -- endereco --> MEM
+  MEM -- dout --> RB[REG_RB<br/>reg_dado]
+  UC -- ld_rb --> RB
+  RB -- "a = 0000 & RB(7:4)<br/>b = 0000 & RB(3:0)" --> MSS[mss<br/>mss_bo + mss_bc]
+  UC -- start_mss --> MSS
+  MSS -- p --> UC
+  MSS -- r --> RES[REG_RES<br/>reg_dado]
+  UC -- ld_res --> RES
+  RES --> ROUT([result])
+  </pre>
+</section>
+
+<section>
+  <h2>Unidade de controle (<code>uc_calc</code>)</h2>
+  <svg class="fsm" viewBox="0 0 1000 380" font-family="Segoe UI, Arial" font-size="17">
+    <defs><marker id="seta" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+    <g fill="#e3f2fd" stroke="#1565c0" stroke-width="2">
+      <rect x="20"  y="60"  width="150" height="44" rx="10"/><rect x="220" y="60"  width="150" height="44" rx="10"/>
+      <rect x="420" y="60"  width="150" height="44" rx="10"/><rect x="620" y="60"  width="150" height="44" rx="10"/>
+      <rect x="820" y="60"  width="150" height="44" rx="10"/><rect x="820" y="260" width="150" height="44" rx="10"/>
+      <rect x="620" y="260" width="150" height="44" rx="10"/><rect x="420" y="260" width="150" height="44" rx="10"/>
+      <rect x="220" y="260" width="150" height="44" rx="10"/><rect x="20"  y="260" width="150" height="44" rx="10"/>
+    </g>
+    <g text-anchor="middle" font-weight="600">
+      <text x="95" y="88">S_IDLE</text><text x="295" y="88">S_PROG</text><text x="495" y="88">S_RD_ADDR</text>
+      <text x="695" y="88">S_RD_WAIT</text><text x="895" y="88">S_LD_RB</text><text x="895" y="288">S_START_MSS</text>
+      <text x="695" y="288">S_WAIT_MSS</text><text x="495" y="288">S_OUT</text><text x="295" y="288">S_NEXT</text>
+      <text x="95" y="288">S_FIM</text>
+    </g>
+    <g stroke="#333" stroke-width="2" fill="none" marker-end="url(#seta)">
+      <path d="M170,82 H220"/><path d="M370,82 H420"/><path d="M570,82 H620"/><path d="M770,82 H820"/>
+      <path d="M895,104 V260"/><path d="M820,282 H770"/><path d="M620,282 H570"/><path d="M420,282 H370"/>
+      <path d="M220,282 H170"/><path d="M310,260 L680,104"/><path d="M95,260 V104"/>
+      <path d="M270,60 C260,15 330,15 320,60"/><path d="M670,304 C660,350 730,350 720,304"/>
+      <path d="M70,304 C60,350 130,350 120,304"/>
+    </g>
+    <g font-size="15" fill="#333" text-anchor="middle">
+      <text x="195" y="52">start</text><text x="395" y="40">16ª gravação</text>
+      <text x="295" y="12">senão</text>
+      <text x="695" y="372">p = 0</text><text x="595" y="320">p = 1</text>
+      <text x="195" y="320">end = 15</text><text x="560" y="170">end ≠ 15</text>
+      <text x="80" y="185" text-anchor="end">start</text><text x="95" y="372">start = 0</text>
+    </g>
+  </svg>
+  <p class="nota">3 processos (estado, próximo estado, saídas); saídas com valor padrão: síntese sem latches.</p>
+</section>
+
+<section>
+  <h2>Multiplicador por Somas Sucessivas (Anexo A)</h2>
+  <div class="duas">
+    <div>
+      <ul>
+        <li><b>Idle:</b> com <code>start</code>, AR ← A, BR ← B, ACC ← 0</li>
+        <li><b>S1:</b> enquanto AR ≠ 0 e BR ≠ 0:<br/>ACC ← ACC + AR, BR ← BR − 1</li>
+        <li><b>done:</b> P = 1, R = ACC</li>
+        <li>BO (<code>mss_bo</code>) e BC (<code>mss_bc</code>) em entidades separadas</li>
+      </ul>
+    </div>
+    <div>
+      <table>
+        <tr><th>Transição</th><th>LAR</th><th>MB</th><th>LBR</th><th>Rst acc</th><th>LACC</th><th>P</th></tr>
+        <tr><td>Idle → S1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+        <tr><td>S1 → S1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td></tr>
+        <tr><td>S1 → done</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>done</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Decisões de projeto</h2>
+  <ul>
+    <li><b><code>p</code> como saída Moore do estado done:</b> fica em '1' por exatamente 1 ciclo e não depende combinacionalmente de CAR/CBR.</li>
+    <li><b>Resultado capturado em S_WAIT_MSS (<code>ld_res = p</code>):</b> se fosse capturado em S_OUT, <code>result_valid</code> sairia junto com o resultado anterior.</li>
+    <li><b>Latência da RAM:</b> S_RD_WAIT segura o endereço por 1 ciclo antes de S_LD_RB.</li>
+    <li><b>Fim da programação:</b> <code>data_valid = 1</code> com endereço 15 (o contador volta a 0).</li>
+    <li><b><code>reg_dado</code> reaproveitado</b> para RB e para o registrador de saída.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Verificação: 16 de 16 corretos</h2>
+  <div class="duas">
+    <div>
+      <ul>
+        <li>Testbench se confere sozinho (<code>assert</code>)</li>
+        <li>Ciclos com <code>data_valid = 0</code> e lixo (0xEE) entre gravações</li>
+        <li>Confere ordem de <code>addr_out</code>, produto, <code>prog_mode</code>, <code>done</code> e quantidade de pulsos</li>
+        <li><b>7 + B ciclos</b> por byte; <b>7</b> se A ou B = 0</li>
+      </ul>
+    </div>
+    <div>
+      <table>
+        <tr><th>Byte</th><th>A × B</th><th>Result</th><th>Ciclos</th></tr>
+        <tr><td>0x34</td><td>3 × 4</td><td>0x0C</td><td>–</td></tr>
+        <tr><td>0xA5</td><td>10 × 5</td><td>0x32</td><td>12</td></tr>
+        <tr><td>0x07</td><td>0 × 7</td><td>0x00</td><td>7</td></tr>
+        <tr><td>0x20</td><td>2 × 0</td><td>0x00</td><td>7</td></tr>
+        <tr><td>0x11</td><td>1 × 1</td><td>0x01</td><td>8</td></tr>
+        <tr><td>0xFF</td><td>15 × 15</td><td>0xE1</td><td>22</td></tr>
+        <tr><td>0x1F</td><td>1 × 15</td><td>0x0F</td><td>22</td></tr>
+        <tr><td>0xF1</td><td>15 × 1</td><td>0x0F</td><td>8</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Programação</h2>
+  <div class="fig"><img src="onda_programacao.svg" alt="Fase de programação"></div>
+  <p class="nota">Só grava com <code>data_valid = 1</code>; após a 16ª gravação, <code>prog_mode</code> cai e a execução começa sozinha.</p>
+</section>
+
+<section>
+  <h2>Multiplicação longa: 0xFF (15 × 15)</h2>
+  <div class="fig"><img src="onda_longa.svg" alt="Multiplicação longa"></div>
+  <p class="nota">15 iterações: BR 0F → 00, ACC 0F → E1. A UC espera em S_WAIT_MSS até <code>p = 1</code>.</p>
+</section>
+
+<section>
+  <h2>Operando zero: 0x07 (0 × 7)</h2>
+  <div class="fig"><img src="onda_zero.svg" alt="Operando zero"></div>
+  <p class="nota">AR = 0, então <code>car = 1</code> já no primeiro ciclo de S1: DONE sem nenhuma soma, resultado 0, sem travar.</p>
+</section>
+
+<section>
+  <h2>Demonstração e conclusões</h2>
+  <ul>
+    <li>Demo: <code>.\simular.ps1</code> compila, simula (GHDL) e abre o GTKWave</li>
+    <li>Sinais: <code>uc/estado</code>, <code>mult/bc/estado</code>, <code>ar</code>, <code>br</code>, <code>acc</code>, <code>p</code>, <code>result</code>, <code>result_valid</code>, <code>addr_out</code></li>
+    <li>Handshake <code>start_mss</code>/<code>p</code>: espera variável (7 a 22 ciclos) sem tempo fixo</li>
+    <li>MSS do Anexo A sem alteração no algoritmo; topo puramente estrutural; projeto síncrono com clock único</li>
+  </ul>
+</section>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+</script>
+</body>
+</html>

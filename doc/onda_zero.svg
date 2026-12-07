@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1110" height="490" font-family="Consolas, monospace" font-size="12">
+<rect width="100%" height="100%" fill="white"/>
+<text x="10" y="20" font-size="14" font-weight="bold" font-family="Segoe UI, sans-serif">Multiplicação com operando zero: byte 0x07, 0 x 7 = 0</text>
+<line x1="170.0" y1="34" x2="170.0" y2="466" stroke="#ddd"/>
+<text x="170.0" y="482" text-anchor="middle" fill="#555">2800 ns</text>
+<line x1="278.2" y1="34" x2="278.2" y2="466" stroke="#ddd"/>
+<text x="278.2" y="482" text-anchor="middle" fill="#555">2850 ns</text>
+<line x1="386.5" y1="34" x2="386.5" y2="466" stroke="#ddd"/>
+<text x="386.5" y="482" text-anchor="middle" fill="#555">2900 ns</text>
+<line x1="494.7" y1="34" x2="494.7" y2="466" stroke="#ddd"/>
+<text x="494.7" y="482" text-anchor="middle" fill="#555">2950 ns</text>
+<line x1="602.9" y1="34" x2="602.9" y2="466" stroke="#ddd"/>
+<text x="602.9" y="482" text-anchor="middle" fill="#555">3000 ns</text>
+<line x1="711.2" y1="34" x2="711.2" y2="466" stroke="#ddd"/>
+<text x="711.2" y="482" text-anchor="middle" fill="#555">3050 ns</text>
+<line x1="819.4" y1="34" x2="819.4" y2="466" stroke="#ddd"/>
+<text x="819.4" y="482" text-anchor="middle" fill="#555">3100 ns</text>
+<line x1="927.6" y1="34" x2="927.6" y2="466" stroke="#ddd"/>
+<text x="927.6" y="482" text-anchor="middle" fill="#555">3150 ns</text>
+<line x1="1035.9" y1="34" x2="1035.9" y2="466" stroke="#ddd"/>
+<text x="1035.9" y="482" text-anchor="middle" fill="#555">3200 ns</text>
+<text x="8" y="59.0">ck</text>
+<polyline points="170.0,63 224.1,63 224.1,45 278.2,45 278.2,63 332.4,63 332.4,45 386.5,45 386.5,63 440.6,63 440.6,45 494.7,45 494.7,63 548.8,63 548.8,45 602.9,45 602.9,63 657.1,63 657.1,45 711.2,45 711.2,63 765.3,63 765.3,45 819.4,45 819.4,63 873.5,63 873.5,45 927.6,45 927.6,63 981.8,63 981.8,45 1035.9,45 1035.9,63 1090.0,63" fill="none" stroke="#1565c0" stroke-width="1.5"/>
+<text x="8" y="89.0">UC</text>
+<polygon points="170.0,84.0 173.0,75 221.1,75 224.1,84.0 221.1,93 173.0,93" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="197.1" y="88.0" text-anchor="middle">S_OUT</text>
+<polygon points="224.1,84.0 227.1,75 329.4,75 332.4,84.0 329.4,93 227.1,93" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="278.2" y="88.0" text-anchor="middle">S_NEXT</text>
+<polygon points="332.4,84.0 335.4,75 437.6,75 440.6,84.0 437.6,93 335.4,93" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="386.5" y="88.0" text-anchor="middle">S_RD_WAIT</text>
+<polygon points="440.6,84.0 443.6,75 545.8,75 548.8,84.0 545.8,93 443.6,93" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="494.7" y="88.0" text-anchor="middle">S_LD_RB</text>
+<polygon points="548.8,84.0 551.8,75 654.1,75 657.1,84.0 654.1,93 551.8,93" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="602.9" y="88.0" text-anchor="middle">S_START_MSS</text>
+<polygon points="657.1,84.0 660.1,75 870.5,75 873.5,84.0 870.5,93 660.1,93" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="765.3" y="88.0" text-anchor="middle">S_WAIT_MSS</text>
+<polygon points="873.5,84.0 876.5,75 978.8,75 981.8,84.0 978.8,93 876.5,93" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="927.6" y="88.0" text-anchor="middle">S_OUT</text>
+<polygon points="981.8,84.0 984.8,75 1087.0,75 1090.0,84.0 1087.0,93 984.8,93" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="1035.9" y="88.0" text-anchor="middle">S_NEXT</text>
+<text x="8" y="119.0">addr_out</text>
+<polygon points="170.0,114.0 173.0,105 329.4,105 332.4,114.0 329.4,123 173.0,123" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="251.2" y="118.0" text-anchor="middle">01</text>
+<polygon points="332.4,114.0 335.4,105 1087.0,105 1090.0,114.0 1087.0,123 335.4,123" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="711.2" y="118.0" text-anchor="middle">02</text>
+<text x="8" y="149.0">rb</text>
+<polygon points="170.0,144.0 173.0,135 545.8,135 548.8,144.0 545.8,153 173.0,153" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="359.4" y="148.0" text-anchor="middle">A5</text>
+<polygon points="548.8,144.0 551.8,135 1087.0,135 1090.0,144.0 1087.0,153 551.8,153" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="819.4" y="148.0" text-anchor="middle">07</text>
+<text x="8" y="179.0">start_mss</text>
+<polyline points="170.0,183 548.8,183 548.8,165 657.1,165 657.1,183 1090.0,183" fill="none" stroke="#1565c0" stroke-width="1.5"/>
+<text x="8" y="209.0">BC MSS</text>
+<polygon points="170.0,204.0 173.0,195 654.1,195 657.1,204.0 654.1,213 173.0,213" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="413.5" y="208.0" text-anchor="middle">IDLE</text>
+<polygon points="657.1,204.0 660.1,195 762.3,195 765.3,204.0 762.3,213 660.1,213" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="711.2" y="208.0" text-anchor="middle">S1</text>
+<polygon points="765.3,204.0 768.3,195 870.5,195 873.5,204.0 870.5,213 768.3,213" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="819.4" y="208.0" text-anchor="middle">DONE</text>
+<polygon points="873.5,204.0 876.5,195 1087.0,195 1090.0,204.0 1087.0,213 876.5,213" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="981.8" y="208.0" text-anchor="middle">IDLE</text>
+<text x="8" y="239.0">ar</text>
+<polygon points="170.0,234.0 173.0,225 654.1,225 657.1,234.0 654.1,243 173.0,243" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="413.5" y="238.0" text-anchor="middle">0A</text>
+<polygon points="657.1,234.0 660.1,225 1087.0,225 1090.0,234.0 1087.0,243 660.1,243" fill="#fafafa" stroke="#2e7d32"/>
+<text x="873.5" y="238.0" text-anchor="middle">00</text>
+<text x="8" y="269.0">br</text>
+<polygon points="170.0,264.0 173.0,255 654.1,255 657.1,264.0 654.1,273 173.0,273" fill="#fafafa" stroke="#2e7d32"/>
+<text x="413.5" y="268.0" text-anchor="middle">00</text>
+<polygon points="657.1,264.0 660.1,255 1087.0,255 1090.0,264.0 1087.0,273 660.1,273" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="873.5" y="268.0" text-anchor="middle">07</text>
+<text x="8" y="299.0">acc</text>
+<polygon points="170.0,294.0 173.0,285 654.1,285 657.1,294.0 654.1,303 173.0,303" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="413.5" y="298.0" text-anchor="middle">32</text>
+<polygon points="657.1,294.0 660.1,285 1087.0,285 1090.0,294.0 1087.0,303 660.1,303" fill="#fafafa" stroke="#2e7d32"/>
+<text x="873.5" y="298.0" text-anchor="middle">00</text>
+<text x="8" y="329.0">car</text>
+<polyline points="170.0,333 657.1,333 657.1,315 1090.0,315" fill="none" stroke="#1565c0" stroke-width="1.5"/>
+<text x="8" y="359.0">cbr</text>
+<polyline points="170.0,345 657.1,345 657.1,363 1090.0,363" fill="none" stroke="#1565c0" stroke-width="1.5"/>
+<text x="8" y="389.0">p</text>
+<polyline points="170.0,393 765.3,393 765.3,375 873.5,375 873.5,393 1090.0,393" fill="none" stroke="#1565c0" stroke-width="1.5"/>
+<text x="8" y="419.0">result</text>
+<polygon points="170.0,414.0 173.0,405 870.5,405 873.5,414.0 870.5,423 173.0,423" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="521.8" y="418.0" text-anchor="middle">32</text>
+<polygon points="873.5,414.0 876.5,405 1087.0,405 1090.0,414.0 1087.0,423 876.5,423" fill="#fafafa" stroke="#2e7d32"/>
+<text x="981.8" y="418.0" text-anchor="middle">00</text>
+<text x="8" y="449.0">result_valid</text>
+<polyline points="170.0,435 224.1,435 224.1,453 873.5,453 873.5,435 981.8,435 981.8,453 1090.0,453" fill="none" stroke="#1565c0" stroke-width="1.5"/>
+</svg>
